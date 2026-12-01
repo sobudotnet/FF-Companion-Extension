@@ -4,7 +4,7 @@
 
 **Embedded stream monitoring for Fangs & Ferns.**
 
-Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster and always opens streams through the Fangs & Ferns embedded viewing page.
+Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster.
 
 [![Version](https://img.shields.io/badge/version-0.2.2-2f6f63?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-2f6f63?style=flat-square)](LICENSE)
