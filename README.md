@@ -11,6 +11,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 [![Manifest](https://img.shields.io/badge/manifest-V3-2f6f63?style=flat-square)](#permissions)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
 [![Edge](https://img.shields.io/badge/Edge-extension-0078D7?style=flat-square&logo=microsoftedge&logoColor=white)](#install)
+[![Firefox](https://img.shields.io/badge/Firefox-extension-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white)](#firefox)
 
 [Quick start](#quick-start) · [Install guide](#install) · [Firefox](#firefox) · [Configuration](#configure) · [How it works](#how-it-works) · [Permissions](#permissions)
 
