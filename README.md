@@ -122,5 +122,7 @@ F&F Companion uses the following browser permissions:
 
 ## License
 
+alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+
 F&F Companion is distributed under the [MIT License](LICENSE).
 
