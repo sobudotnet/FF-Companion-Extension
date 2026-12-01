@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "F&F Companion",
+  "version": "0.2.0",
+  "description": "Monitors Fangs & Ferns partners and opens their embedded live streams.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://fangsandferns.com/*",
+    "https://www.fangsandferns.com/*",
+    "https://player.twitch.tv/*"
+  ],
+  "background": {
+    "service_worker": "src/service-worker.js"
+  },
+  "action": {
+    "default_title": "F&F Companion settings",
+    "default_popup": "src/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://player.twitch.tv/*"
+      ],
+      "js": [
+        "src/player-content-script.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://fangsandferns.com/*",
+        "https://www.fangsandferns.com/*"
+      ],
+      "js": [
+        "src/content-script.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ]
+}
