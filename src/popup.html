@@ -122,18 +122,98 @@
       flex: 1;
     }
 
-    fieldset {
+    .collapsible-section {
       margin: 16px 0 0;
-      padding: 10px;
       border: 1px solid #55716b;
       border-radius: 8px;
+      overflow: hidden;
+      background: #0f2224;
     }
 
-    legend {
-      padding: 0 5px;
+    .section-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0;
+      padding: 10px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       color: #e7f2eb;
       font-size: 12px;
       font-weight: 600;
+      text-align: left;
+    }
+
+    .section-toggle:hover {
+      background: #1d3b3d;
+    }
+
+    .section-toggle:focus-visible {
+      outline: 2px solid #8cc79f;
+      outline-offset: -2px;
+    }
+
+    .section-chevron {
+      color: #96e5ae;
+      font-size: 16px;
+      line-height: 1;
+      transform: translateY(-1px);
+      transition: transform 220ms ease;
+    }
+
+    .section-toggle[aria-expanded="true"] .section-chevron {
+      transform: rotate(180deg) translateY(1px);
+    }
+
+    .collapsible-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 260ms ease, opacity 180ms ease;
+    }
+
+    .collapsible-panel.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .collapsible-content {
+      min-height: 0;
+      overflow: hidden;
+      padding: 0 10px;
+      transition: padding 260ms ease;
+    }
+
+    .collapsible-panel.open .collapsible-content {
+      padding: 0 10px 10px;
+    }
+
+    .popup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(85, 113, 107, .55);
+      color: #7f9e94;
+      font-size: 11px;
+    }
+
+    #version {
+      color: #96e5ae;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .collapsible-panel,
+      .collapsible-content,
+      .section-chevron {
+        transition: none;
+      }
     }
 
     .preset-description {
@@ -160,30 +240,37 @@
       <option value="configured">Configured partners only</option>
     </select>
 
-    <fieldset>
-      <legend>Randomization</legend>
-      <label for="randomization-preset">Selection preset</label>
-      <select id="randomization-preset">
-        <option value="balanced">Balanced (recommended)</option>
-        <option value="random">Random live partner</option>
-        <option value="variety">Maximum variety</option>
-        <option value="custom">Custom</option>
-      </select>
-      <p id="preset-description" class="preset-description"></p>
+    <section class="collapsible-section" aria-labelledby="randomization-toggle">
+      <button id="randomization-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="randomization-panel">
+        <span>Randomization</span>
+        <span class="section-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="randomization-panel" class="collapsible-panel" aria-hidden="true">
+        <div class="collapsible-content">
+          <label for="randomization-preset">Selection preset</label>
+          <select id="randomization-preset">
+            <option value="balanced">Balanced (recommended)</option>
+            <option value="random">Random live partner</option>
+            <option value="variety">Maximum variety</option>
+            <option value="custom">Custom</option>
+          </select>
+          <p id="preset-description" class="preset-description"></p>
 
-      <label class="toggle">
-        <input id="random-selection" type="checkbox">
-        <span>Randomly select among eligible live partners</span>
-      </label>
+          <label class="toggle">
+            <input id="random-selection" type="checkbox">
+            <span>Randomly select among eligible live partners</span>
+          </label>
 
-      <label class="toggle">
-        <input id="avoid-recent" type="checkbox">
-        <span>Avoid recently watched partners</span>
-      </label>
+          <label class="toggle">
+            <input id="avoid-recent" type="checkbox">
+            <span>Avoid recently watched partners</span>
+          </label>
 
-      <label for="recent-limit">Recent partner history length</label>
-      <input id="recent-limit" type="number" min="0" max="20" step="1">
-    </fieldset>
+          <label for="recent-limit">Recent partner history length</label>
+          <input id="recent-limit" type="number" min="0" max="20" step="1">
+        </div>
+      </div>
+    </section>
 
     <label for="offline-grace">Offline checks before switching</label>
     <input id="offline-grace" type="number" min="0" max="5" step="1">
@@ -196,6 +283,11 @@
     </div>
     <p id="status" role="status" aria-live="polite"></p>
   </form>
+
+  <footer class="popup-footer">
+    <span>F&amp;F Companion</span>
+    <span id="version" aria-label="Extension version"></span>
+  </footer>
 
   <script src="popup.js"></script>
 </body>

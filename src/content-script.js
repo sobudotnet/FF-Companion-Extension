@@ -4,7 +4,9 @@
   }
   window.__fnfCompanionMonitorScript = true;
 
-  const PARTNER_POLL_MS = 30000;
+  const PARTNER_POLL_MIN_SECONDS = 50;
+  const PARTNER_POLL_MAX_SECONDS = 140;
+  const DEFAULT_PARTNER_POLL_SECONDS = 90;
   const PARTNER_ACTIVATION_ATTEMPTS = 60;
   const PARTNER_ACTIVATION_INTERVAL_MS = 500;
 
@@ -15,7 +17,8 @@
     randomSelection: true,
     avoidRecent: true,
     recentLimit: 3,
-    offlineGracePolls: 0
+    offlineGracePolls: 0,
+    pollIntervalSeconds: DEFAULT_PARTNER_POLL_SECONDS
   };
   let monitorTimer = null;
   let monitorRequestInFlight = false;
@@ -42,6 +45,15 @@
         resolve(response || { ok: false, error: "No response from service worker" });
       });
     });
+  }
+
+  function normalizePollIntervalSeconds(value) {
+    const seconds = Number.parseInt(value, 10);
+    return Number.isInteger(seconds)
+      && seconds >= PARTNER_POLL_MIN_SECONDS
+      && seconds <= PARTNER_POLL_MAX_SECONDS
+      ? seconds
+      : DEFAULT_PARTNER_POLL_SECONDS;
   }
 
   function saveQuickSettings() {
@@ -168,7 +180,8 @@
       randomSelection: !config || config.randomSelection !== false,
       avoidRecent: !config || config.avoidRecent !== false,
       recentLimit: Number.isInteger(config && config.recentLimit) ? config.recentLimit : 3,
-      offlineGracePolls: Number.isInteger(config && config.offlineGracePolls) ? config.offlineGracePolls : 0
+      offlineGracePolls: Number.isInteger(config && config.offlineGracePolls) ? config.offlineGracePolls : 0,
+      pollIntervalSeconds: normalizePollIntervalSeconds(config && config.pollIntervalSeconds)
     };
     if (monitorTimer) {
       window.clearInterval(monitorTimer);
@@ -183,7 +196,7 @@
     monitorStatus = monitorConfig.pool === "all"
       ? "Monitoring all partners"
       : `Monitoring ${monitorConfig.logins.length} configured partner${monitorConfig.logins.length === 1 ? "" : "s"}`;
-    monitorTimer = window.setInterval(pollPartners, PARTNER_POLL_MS);
+    monitorTimer = window.setInterval(pollPartners, monitorConfig.pollIntervalSeconds * 1000);
     pollPartners();
     updateControls();
   }

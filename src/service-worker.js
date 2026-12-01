@@ -1,6 +1,9 @@
 const MONITOR_CONFIG_KEY = "fnfMonitorConfig";
 const MONITOR_STATE_KEY = "fnfMonitorState";
 const MONITOR_ALARM_NAME = "fnf-monitor-recovery";
+const MONITOR_POLL_MIN_SECONDS = 50;
+const MONITOR_POLL_MAX_SECONDS = 140;
+const DEFAULT_MONITOR_POLL_SECONDS = 90;
 const RANDOMIZATION_PRESETS = Object.freeze({
   balanced: Object.freeze({
     randomSelection: true,
@@ -26,7 +29,8 @@ const DEFAULT_MONITOR_CONFIG = Object.freeze({
   randomSelection: true,
   avoidRecent: true,
   recentLimit: 3,
-  offlineGracePolls: 0
+  offlineGracePolls: 0,
+  pollIntervalSeconds: DEFAULT_MONITOR_POLL_SECONDS
 });
 
 let monitorConfigCache = null;
@@ -76,6 +80,12 @@ function normalizeMonitorConfig(value) {
     : RANDOMIZATION_PRESETS[randomizationPreset];
   const recentLimit = Math.min(20, Math.max(0, Number.parseInt(randomization.recentLimit, 10) || 0));
   const offlineGracePolls = Math.min(5, Math.max(0, Number.parseInt(source.offlineGracePolls, 10) || 0));
+  const requestedPollInterval = Number.parseInt(source.pollIntervalSeconds, 10);
+  const pollIntervalSeconds = Number.isInteger(requestedPollInterval)
+    && requestedPollInterval >= MONITOR_POLL_MIN_SECONDS
+    && requestedPollInterval <= MONITOR_POLL_MAX_SECONDS
+    ? requestedPollInterval
+    : DEFAULT_MONITOR_POLL_SECONDS;
   return {
     enabled: Boolean(source.enabled) && (pool === "all" || logins.length > 0),
     pool,
@@ -84,8 +94,20 @@ function normalizeMonitorConfig(value) {
     randomSelection: randomization.randomSelection !== false,
     avoidRecent: randomization.avoidRecent !== false,
     recentLimit,
-    offlineGracePolls
+    offlineGracePolls,
+    pollIntervalSeconds
   };
+}
+
+function chooseMonitorPollInterval(previousValue) {
+  const range = MONITOR_POLL_MAX_SECONDS - MONITOR_POLL_MIN_SECONDS + 1;
+  let selected = MONITOR_POLL_MIN_SECONDS + Math.floor(Math.random() * range);
+  if (range > 1 && selected === previousValue) {
+    selected = selected === MONITOR_POLL_MAX_SECONDS
+      ? MONITOR_POLL_MIN_SECONDS
+      : selected + 1;
+  }
+  return selected;
 }
 
 async function getMonitorConfig() {
@@ -423,7 +445,11 @@ async function startMonitor() {
     throw new Error("Add at least one configured partner or use the all-partners pool");
   }
 
-  monitorConfigCache = { ...config, enabled: true };
+  monitorConfigCache = {
+    ...config,
+    enabled: true,
+    pollIntervalSeconds: chooseMonitorPollInterval(config.pollIntervalSeconds)
+  };
   await chrome.storage.local.set({ [MONITOR_CONFIG_KEY]: monitorConfigCache });
   const state = await getMonitorState();
   state.running = true;

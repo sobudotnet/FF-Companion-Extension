@@ -6,11 +6,14 @@ const presetDescription = document.getElementById("preset-description");
 const randomSelectionInput = document.getElementById("random-selection");
 const avoidRecentInput = document.getElementById("avoid-recent");
 const recentLimitInput = document.getElementById("recent-limit");
+const randomizationToggle = document.getElementById("randomization-toggle");
+const randomizationPanel = document.getElementById("randomization-panel");
 const offlineGraceInput = document.getElementById("offline-grace");
 const fetchPartnersButton = document.getElementById("fetch-partners");
 const startMonitorButton = document.getElementById("start-monitor");
 const stopMonitorButton = document.getElementById("stop-monitor");
 const status = document.getElementById("status");
+const versionLabel = document.getElementById("version");
 
 const PRESET_DESCRIPTIONS = {
   balanced: "Randomly chooses a live partner and avoids the last three when other live choices exist.",
@@ -36,6 +39,21 @@ function send(message) {
     });
   });
 }
+
+function setRandomizationExpanded(expanded) {
+  randomizationToggle.setAttribute("aria-expanded", String(expanded));
+  randomizationPanel.setAttribute("aria-hidden", String(!expanded));
+  randomizationPanel.classList.toggle("open", expanded);
+  randomizationPanel.inert = !expanded;
+}
+
+randomizationToggle.addEventListener("click", () => {
+  const expanded = randomizationToggle.getAttribute("aria-expanded") === "true";
+  setRandomizationExpanded(!expanded);
+});
+
+setRandomizationExpanded(false);
+versionLabel.textContent = `Version ${chrome.runtime.getManifest().version}`;
 
 function updatePresetDescription() {
   presetDescription.textContent = PRESET_DESCRIPTIONS[randomizationPresetInput.value] || PRESET_DESCRIPTIONS.custom;

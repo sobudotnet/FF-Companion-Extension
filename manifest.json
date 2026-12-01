@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "F&F Companion",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Monitors Fangs & Ferns partners and opens their embedded live streams.",
   "permissions": [
     "storage",
