@@ -287,7 +287,7 @@
     }
     const host = document.createElement("div");
     host.id = "fnf-companion-quick-menu";
-    host.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:2147483647;";
+    host.style.cssText = "position:fixed;right:139px;bottom:5px;z-index:2147483647;";
     const shadow = host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
     style.textContent = `

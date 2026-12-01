@@ -1,15 +1,3 @@
-## Load it
-1. Open `chrome://extensions` or `edge://extensions`.
-2. Enable Developer mode.
-3. Choose Load unpacked and select the folder containing `manifest.json`.
-4. Open or reload a logged-in `https://fangsandferns.com` page.
-5. Click the extension toolbar icon to open settings.
-
-## Configure monitoring
-1. Open a logged-in Fangs & Ferns page once, then open the extension settings.
-2. Select **All available partners** or **Configured partners only**. For the configured pool, enter `twitch_login` values from `GET /api/partners`, separated by commas or spaces.
-3. Use the **Randomization** area. The default **Balanced** preset randomly selects a live partner and avoids the last three when other live choices exist. **Random** disables recent-history filtering, **Maximum variety** remembers five recent partners, and **Custom** exposes the individual controls. Set the offline grace checks separately if desired.
-4. Click **Save settings**, then **Start monitor**. The extension creates or reuses one Fangs & Ferns partner page and keeps monitoring through the service worker. **Stop monitor** disables the controller and clears its recovery alarm.
 <div align="center">
 
 # F&F Companion
@@ -18,7 +6,7 @@
 
 Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster and always opens streams through the Fangs & Ferns embedded viewing page.
 
-[![Version](https://img.shields.io/badge/version-0.2.0-2f6f63?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-0.2.1-2f6f63?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-2f6f63?style=flat-square)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-V3-2f6f63?style=flat-square)](#permissions)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
@@ -55,7 +43,7 @@ The viewing destination remains **Fangs & Ferns**. When a partner is selected, t
 - Choose between balanced, random, maximum-variety, and custom selection behavior
 - Avoid recently watched partners when other live choices are available
 - Configure how many offline checks are allowed before switching
-- Recover the monitoring tab after a service-worker restart or accidental tab closure
+	- Recover the monitoring tab after a service-worker restart or accidental tab closure
 - Use the in-page quick menu for status and common controls
 
 ## Install
@@ -93,8 +81,6 @@ If the selected partner goes offline, the extension waits for the configured gra
 The embedded player may receive a limited play-button attempt after a partner page opens. Player controls and activity remain visible to Fangs & Ferns and Twitch.
 
 ## Quick menu
-The small bottom-right tab on Fangs & Ferns pages is a monitor quick menu. It provides the current monitor status, Start/Stop controls, partner-pool selection, and a randomization preset. Use the extension toolbar popup for configured login lists, recent-history length, offline grace, and other detailed settings.
-The extension does not spoof trusted input, hide its activity, bypass site controls, or attempt to evade Fangs & Ferns or Twitch policies. Site and player activity remains visible to those services.
 
 While viewing a Fangs & Ferns page, use the small bottom-right quick-menu tab to:
 
