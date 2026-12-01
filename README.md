@@ -12,7 +12,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
 [![Edge](https://img.shields.io/badge/Edge-extension-0078D7?style=flat-square&logo=microsoftedge&logoColor=white)](#install)
 
-[Quick start](#quick-start) · [Install guide](#install) · [Configuration](#configure) · [How it works](#how-it-works) · [Permissions](#permissions)
+[Quick start](#quick-start) · [Install guide](#install) · [Firefox](#firefox) · [Configuration](#configure) · [How it works](#how-it-works) · [Permissions](#permissions)
 
 [![GET STARTED](https://img.shields.io/badge/GET_STARTED-2f6f63?style=for-the-badge&logo=googlechrome&logoColor=white)](#quick-start)
 [![OPEN FANGS %26 FERNS](https://img.shields.io/badge/OPEN_FANGS_%26_FERNS-435d5b?style=for-the-badge)](https://fangsandferns.com)
@@ -55,6 +55,19 @@ The viewing destination remains **Fangs & Ferns**. When a partner is selected, t
 5. Open or reload a logged-in `https://fangsandferns.com` page.
 
 The extension will appear in the browser toolbar or extensions menu and is ready to configure.
+
+## Firefox
+
+Firefox has a separate build in the [`firefox/`](firefox/) folder. Do not load the repository root in Firefox; the root `manifest.json` is the Chromium/Edge build.
+
+To load the Firefox build temporarily:
+
+1. Open `about:debugging` in Firefox.
+2. Select **This Firefox**.
+3. Click **Load Temporary Add-on...**.
+4. Select [`firefox/manifest.json`](firefox/manifest.json).
+
+See [`firefox/README.md`](firefox/README.md) for Firefox-specific installation and signing notes. Chrome and Edge users should continue loading the repository root as described above.
 
 ## Configure
 

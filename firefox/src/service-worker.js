@@ -1,0 +1,593 @@
+const MONITOR_CONFIG_KEY = "fnfMonitorConfig";
+const MONITOR_STATE_KEY = "fnfMonitorState";
+const MONITOR_ALARM_NAME = "fnf-monitor-recovery";
+const MONITOR_POLL_MIN_SECONDS = 50;
+const MONITOR_POLL_MAX_SECONDS = 140;
+const DEFAULT_MONITOR_POLL_SECONDS = 90;
+const RANDOMIZATION_PRESETS = Object.freeze({
+  balanced: Object.freeze({
+    randomSelection: true,
+    avoidRecent: true,
+    recentLimit: 3
+  }),
+  random: Object.freeze({
+    randomSelection: true,
+    avoidRecent: false,
+    recentLimit: 0
+  }),
+  variety: Object.freeze({
+    randomSelection: true,
+    avoidRecent: true,
+    recentLimit: 5
+  })
+});
+const DEFAULT_MONITOR_CONFIG = Object.freeze({
+  enabled: false,
+  pool: "all",
+  logins: [],
+  randomizationPreset: "balanced",
+  randomSelection: true,
+  avoidRecent: true,
+  recentLimit: 3,
+  offlineGracePolls: 0,
+  pollIntervalSeconds: DEFAULT_MONITOR_POLL_SECONDS
+});
+
+let monitorConfigCache = null;
+let monitorStateCache = null;
+let writeQueue = Promise.resolve();
+
+function normalizeLogin(value) {
+  const login = String(value == null ? "" : value).trim().toLowerCase();
+  return /^[a-z0-9_]{1,50}$/.test(login) ? login : null;
+}
+
+function isLiveState(state) {
+  return state === "live" || state === "online";
+}
+
+function inferRandomizationPreset(value) {
+  if (!value || typeof value.randomizationPreset !== "undefined") {
+    return value && value.randomizationPreset;
+  }
+  const randomSelection = value.randomSelection !== false;
+  const avoidRecent = value.avoidRecent !== false;
+  const recentLimit = Number.parseInt(value.recentLimit, 10) || 0;
+  if (randomSelection && avoidRecent && recentLimit === 3) {
+    return "balanced";
+  }
+  if (randomSelection && !avoidRecent && recentLimit === 0) {
+    return "random";
+  }
+  if (randomSelection && avoidRecent && recentLimit === 5) {
+    return "variety";
+  }
+  return "custom";
+}
+
+function normalizeMonitorConfig(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const logins = Array.isArray(value && value.logins)
+    ? [...new Set(value.logins.map(normalizeLogin).filter(Boolean))]
+    : [];
+  const pool = source.pool === "configured" ? "configured" : "all";
+  const requestedPreset = inferRandomizationPreset(source);
+  const randomizationPreset = Object.prototype.hasOwnProperty.call(RANDOMIZATION_PRESETS, requestedPreset)
+    ? requestedPreset
+    : "custom";
+  const randomization = randomizationPreset === "custom"
+    ? source
+    : RANDOMIZATION_PRESETS[randomizationPreset];
+  const recentLimit = Math.min(20, Math.max(0, Number.parseInt(randomization.recentLimit, 10) || 0));
+  const offlineGracePolls = Math.min(5, Math.max(0, Number.parseInt(source.offlineGracePolls, 10) || 0));
+  const requestedPollInterval = Number.parseInt(source.pollIntervalSeconds, 10);
+  const pollIntervalSeconds = Number.isInteger(requestedPollInterval)
+    && requestedPollInterval >= MONITOR_POLL_MIN_SECONDS
+    && requestedPollInterval <= MONITOR_POLL_MAX_SECONDS
+    ? requestedPollInterval
+    : DEFAULT_MONITOR_POLL_SECONDS;
+  return {
+    enabled: Boolean(source.enabled) && (pool === "all" || logins.length > 0),
+    pool,
+    logins,
+    randomizationPreset,
+    randomSelection: randomization.randomSelection !== false,
+    avoidRecent: randomization.avoidRecent !== false,
+    recentLimit,
+    offlineGracePolls,
+    pollIntervalSeconds
+  };
+}
+
+function chooseMonitorPollInterval(previousValue) {
+  const range = MONITOR_POLL_MAX_SECONDS - MONITOR_POLL_MIN_SECONDS + 1;
+  let selected = MONITOR_POLL_MIN_SECONDS + Math.floor(Math.random() * range);
+  if (range > 1 && selected === previousValue) {
+    selected = selected === MONITOR_POLL_MAX_SECONDS
+      ? MONITOR_POLL_MIN_SECONDS
+      : selected + 1;
+  }
+  return selected;
+}
+
+async function getMonitorConfig() {
+  if (monitorConfigCache) {
+    return monitorConfigCache;
+  }
+
+  const stored = await browser.storage.local.get(MONITOR_CONFIG_KEY);
+  monitorConfigCache = normalizeMonitorConfig({
+    ...DEFAULT_MONITOR_CONFIG,
+    ...(stored[MONITOR_CONFIG_KEY] || {})
+  });
+  return monitorConfigCache;
+}
+
+async function saveMonitorConfig(value) {
+  const current = await getMonitorConfig();
+  const state = await getMonitorState();
+  monitorConfigCache = normalizeMonitorConfig({ ...current, ...(value || {}) });
+  monitorStateCache = {
+    ...state,
+    running: state.running && monitorConfigCache.enabled,
+    selectedLogin: null,
+    selectedPartnerId: null,
+    selectedState: "offline",
+    selectedAt: null,
+    offlinePolls: 0,
+    lastError: "",
+    lastStatus: state.running && monitorConfigCache.enabled
+      ? "Settings saved; waiting for partner data"
+      : "Stopped"
+  };
+  await browser.storage.local.set({
+    [MONITOR_CONFIG_KEY]: monitorConfigCache,
+    [MONITOR_STATE_KEY]: monitorStateCache
+  });
+  if (!monitorStateCache.running) {
+    await browser.alarms.clear(MONITOR_ALARM_NAME);
+  } else {
+    await browser.alarms.create(MONITOR_ALARM_NAME, { periodInMinutes: 0.5 });
+  }
+  return monitorConfigCache;
+}
+
+function createMonitorState() {
+  return {
+    running: false,
+    monitorTabId: null,
+    selectedLogin: null,
+    selectedPartnerId: null,
+    selectedState: "offline",
+    selectedAt: null,
+    offlinePolls: 0,
+    recentLogins: [],
+    lastStatus: "Stopped",
+    lastError: ""
+  };
+}
+
+async function getMonitorState() {
+  if (monitorStateCache) {
+    return monitorStateCache;
+  }
+
+  const stored = await browser.storage.local.get(MONITOR_STATE_KEY);
+  const saved = stored[MONITOR_STATE_KEY] && typeof stored[MONITOR_STATE_KEY] === "object"
+    ? stored[MONITOR_STATE_KEY]
+    : {};
+  monitorStateCache = {
+    ...createMonitorState(),
+    ...saved,
+    recentLogins: Array.isArray(saved.recentLogins) ? saved.recentLogins : []
+  };
+  return monitorStateCache;
+}
+
+function persistMonitorState() {
+  return browser.storage.local.set({ [MONITOR_STATE_KEY]: monitorStateCache });
+}
+
+function partnerWatchUrl() {
+  return "https://fangsandferns.com/partners/";
+}
+
+function isFangsTab(tab) {
+  return /^https:\/\/(?:www\.)?fangsandferns\.com\//i.test(String(tab && tab.url || ""));
+}
+
+async function findStoredMonitorTab() {
+  const state = await getMonitorState();
+  if (Number.isInteger(state.monitorTabId)) {
+    try {
+      const tab = await browser.tabs.get(state.monitorTabId);
+      if (tab && isFangsTab(tab)) {
+        return tab;
+      }
+    } catch (error) {
+      // The tab may have been closed while the background script was asleep.
+    }
+  }
+
+  const tabs = await browser.tabs.query({
+    url: [
+      "https://fangsandferns.com/partners/*",
+      "https://www.fangsandferns.com/partners/*"
+    ]
+  });
+  return tabs.find((tab) => Number.isInteger(tab.id)) || null;
+}
+
+async function ensureMonitorTab(partnerId = null) {
+  const normalizedPartnerId = partnerId == null ? null : Number(partnerId);
+  if (normalizedPartnerId !== null && (!Number.isInteger(normalizedPartnerId) || normalizedPartnerId <= 0)) {
+    throw new Error("The partner response did not contain a valid partner ID");
+  }
+
+  const state = await getMonitorState();
+  let tab = await findStoredMonitorTab();
+  const targetUrl = partnerWatchUrl();
+
+  if (!tab) {
+    tab = await browser.tabs.create({
+      url: targetUrl,
+      active: true
+    });
+  } else if (tab.url !== targetUrl) {
+    tab = await browser.tabs.update(tab.id, {
+      url: targetUrl,
+      active: true
+    });
+  }
+
+  if (!Number.isInteger(tab && tab.id)) {
+    throw new Error("Could not create or reuse the Fangs & Ferns monitor tab");
+  }
+
+  if (state.monitorTabId !== tab.id) {
+    state.monitorTabId = tab.id;
+    await persistMonitorState();
+  }
+  await sendMonitorTarget(tab.id, normalizedPartnerId);
+  return tab;
+}
+
+async function sendMonitorTarget(tabId, partnerId) {
+  if (!Number.isInteger(tabId)) {
+    return false;
+  }
+  try {
+    const result = await browser.tabs.sendMessage(tabId, {
+      type: "set-monitor-target",
+      partnerId: Number.isInteger(partnerId) && partnerId > 0 ? partnerId : null
+    });
+    return Boolean(result && result.ok);
+  } catch (error) {
+    return false;
+  }
+}
+
+async function getMonitorTarget(sender) {
+  const config = await getMonitorConfig();
+  const state = await getMonitorState();
+  const senderTabId = sender && sender.tab && sender.tab.id;
+  if (!Number.isInteger(state.monitorTabId) || senderTabId !== state.monitorTabId) {
+    return { ok: true, running: false, partnerId: null };
+  }
+  return {
+    ok: true,
+    running: Boolean(config.enabled && state.running),
+    partnerId: config.enabled && state.running && Number.isInteger(state.selectedPartnerId)
+      ? state.selectedPartnerId
+      : null
+  };
+}
+
+async function fetchPartnersFromTab() {
+  const tabs = await browser.tabs.query({
+    url: [
+      "https://fangsandferns.com/*",
+      "https://www.fangsandferns.com/*"
+    ]
+  });
+  let lastError = "No responding Fangs & Ferns tab was found";
+
+  for (const tab of tabs) {
+    if (!Number.isInteger(tab.id)) {
+      continue;
+    }
+    try {
+      const result = await browser.tabs.sendMessage(tab.id, { type: "fetch-partners" });
+      if (result && result.ok) {
+        return result;
+      }
+      lastError = result && result.error || lastError;
+    } catch (error) {
+      lastError = error && error.message || lastError;
+    }
+  }
+
+  throw new Error(`${lastError}. Open or reload a logged-in Fangs & Ferns page first.`);
+}
+
+function normalizeRosterPartner(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const login = normalizeLogin(source.twitch_login || source.login);
+  const id = Number(source.id);
+  if (!login || !Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+  const live = source.live && typeof source.live === "object" ? source.live : source;
+  return {
+    id,
+    login,
+    displayName: String(source.display_name || source.displayName || login).slice(0, 200),
+    state: String(live.state || "").trim().toLowerCase(),
+    title: String(live.title || "").slice(0, 500),
+    game: String(live.game || "").slice(0, 200)
+  };
+}
+
+function selectedPartnerMatches(partner, state) {
+  return Boolean(partner && (
+    partner.login === state.selectedLogin ||
+    partner.id === Number(state.selectedPartnerId)
+  ));
+}
+
+function chooseLivePartner(partners, config, state) {
+  const allowedLogins = new Set(config.logins);
+  const livePartners = partners.filter((partner) => {
+    return isLiveState(partner.state) && (config.pool === "all" || allowedLogins.has(partner.login));
+  });
+  if (livePartners.length === 0) {
+    return null;
+  }
+
+  let candidates = livePartners;
+  if (config.avoidRecent && config.recentLimit > 0) {
+    const recent = new Set(state.recentLogins.slice(0, config.recentLimit));
+    const notRecent = livePartners.filter((partner) => !recent.has(partner.login));
+    if (notRecent.length > 0) {
+      candidates = notRecent;
+    }
+  }
+
+  if (!config.randomSelection) {
+    return candidates[0];
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function rememberPartner(state, login) {
+  state.recentLogins = [login, ...state.recentLogins.filter((item) => item !== login)].slice(0, 20);
+}
+
+function setSelectedPartner(state, partner) {
+  state.selectedLogin = partner.login;
+  state.selectedPartnerId = partner.id;
+  state.selectedState = partner.state || "live";
+  state.selectedDisplayName = partner.displayName;
+  state.selectedTitle = partner.title;
+  state.selectedGame = partner.game;
+  state.selectedAt = new Date().toISOString();
+}
+
+async function handlePartnerRoster(message, sender) {
+  const config = await getMonitorConfig();
+  const state = await getMonitorState();
+  if (!config.enabled || !state.running) {
+    return { ok: true, selected: null, opened: false, waiting: true };
+  }
+
+  const senderTabId = sender && sender.tab && sender.tab.id;
+  if (!Number.isInteger(state.monitorTabId) || senderTabId !== state.monitorTabId) {
+    return { ok: false, error: "The roster came from a tab that is not the active monitor" };
+  }
+
+  const partners = Array.isArray(message && message.partners)
+    ? message.partners.map(normalizeRosterPartner).filter(Boolean)
+    : [];
+  const selected = partners.find((partner) => selectedPartnerMatches(partner, state));
+  if (selected) {
+    state.selectedState = selected.state || "offline";
+    state.selectedDisplayName = selected.displayName;
+    state.selectedTitle = selected.title;
+    state.selectedGame = selected.game;
+  }
+
+  const selectedIsLive = selected && isLiveState(selected.state);
+  if (selectedIsLive) {
+    state.offlinePolls = 0;
+    state.lastStatus = `Watching ${selected.displayName}`;
+    state.lastError = "";
+    await persistMonitorState();
+    return {
+      ok: true,
+      selected: selected.displayName,
+      opened: false,
+      waiting: false,
+      state: { ...state }
+    };
+  }
+
+  state.offlinePolls += 1;
+  if (state.offlinePolls <= config.offlineGracePolls && state.selectedLogin) {
+    state.lastStatus = `Waiting for ${state.selectedDisplayName || state.selectedLogin} to return`;
+    await persistMonitorState();
+    return {
+      ok: true,
+      selected: state.selectedDisplayName || state.selectedLogin,
+      opened: false,
+      waiting: true,
+      state: { ...state }
+    };
+  }
+
+  const nextPartner = chooseLivePartner(partners, config, state);
+  if (!nextPartner) {
+    state.lastStatus = "Waiting for a live partner";
+    state.lastError = "";
+    await persistMonitorState();
+    return { ok: true, selected: null, opened: false, waiting: true, state: { ...state } };
+  }
+
+  const changedPartner = nextPartner.login !== state.selectedLogin || nextPartner.id !== Number(state.selectedPartnerId);
+  setSelectedPartner(state, nextPartner);
+  state.offlinePolls = 0;
+  state.lastStatus = `Opening ${nextPartner.displayName}`;
+  state.lastError = "";
+  rememberPartner(state, nextPartner.login);
+  await persistMonitorState();
+  await ensureMonitorTab(nextPartner.id);
+  return {
+    ok: true,
+    selected: nextPartner.displayName,
+    opened: changedPartner,
+    waiting: false,
+    state: { ...state }
+  };
+}
+
+async function startMonitor() {
+  const config = await getMonitorConfig();
+  if (!config.enabled) {
+    throw new Error("Save enabled monitor settings before starting");
+  }
+  const state = await getMonitorState();
+  const previousPollInterval = config.pollIntervalSeconds;
+  monitorConfigCache = {
+    ...config,
+    enabled: true,
+    pollIntervalSeconds: chooseMonitorPollInterval(previousPollInterval)
+  };
+  monitorStateCache = {
+    ...state,
+    running: true,
+    offlinePolls: 0,
+    lastStatus: "Monitor started; waiting for partner data",
+    lastError: ""
+  };
+  await browser.storage.local.set({ [MONITOR_CONFIG_KEY]: monitorConfigCache });
+  await persistMonitorState();
+  await browser.alarms.create(MONITOR_ALARM_NAME, { periodInMinutes: 0.5 });
+  await ensureMonitorTab();
+  return { ok: true, config: monitorConfigCache, state: { ...monitorStateCache } };
+}
+
+async function stopMonitor() {
+  const config = await getMonitorConfig();
+  const state = await getMonitorState();
+  monitorConfigCache = { ...config, enabled: false };
+  monitorStateCache = {
+    ...state,
+    running: false,
+    lastStatus: "Stopped",
+    lastError: ""
+  };
+  await browser.storage.local.set({ [MONITOR_CONFIG_KEY]: monitorConfigCache });
+  await persistMonitorState();
+  await browser.alarms.clear(MONITOR_ALARM_NAME);
+  return { ok: true, config: monitorConfigCache, state: { ...monitorStateCache } };
+}
+
+async function getMonitorStatus() {
+  const config = await getMonitorConfig();
+  const state = await getMonitorState();
+  return { ok: true, config, state: { ...state } };
+}
+
+async function recoverMonitor() {
+  const config = await getMonitorConfig();
+  const state = await getMonitorState();
+  if (!config.enabled || !state.running) {
+    return;
+  }
+  try {
+    await ensureMonitorTab(state.selectedPartnerId);
+    state.lastError = "";
+    state.lastStatus = state.selectedDisplayName
+      ? `Watching ${state.selectedDisplayName}`
+      : "Monitor recovered; waiting for partner data";
+  } catch (error) {
+    state.lastError = error && error.message || String(error);
+    state.lastStatus = "Monitor recovery failed";
+  }
+  await persistMonitorState();
+}
+
+function queue(work) {
+  const result = writeQueue.then(work, work);
+  writeQueue = result.catch(() => undefined);
+  return result;
+}
+
+browser.runtime.onInstalled.addListener(() => {
+  queue(async () => {
+    await getMonitorConfig();
+    await getMonitorState();
+  });
+});
+
+browser.runtime.onStartup.addListener(() => {
+  queue(() => recoverMonitor().catch(() => undefined));
+});
+
+browser.alarms.onAlarm.addListener((alarm) => {
+  if (alarm && alarm.name === MONITOR_ALARM_NAME) {
+    queue(() => recoverMonitor().catch(() => undefined));
+  }
+});
+
+browser.tabs.onRemoved.addListener((tabId) => {
+  queue(async () => {
+    const state = await getMonitorState();
+    if (state.monitorTabId !== tabId) {
+      return;
+    }
+    state.monitorTabId = null;
+    state.lastStatus = state.running ? "Monitor tab closed; recovering" : "Stopped";
+    await persistMonitorState();
+  });
+});
+
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!message || typeof message.type !== "string") {
+    return false;
+  }
+
+  let operation;
+  switch (message.type) {
+    case "get-monitor-config":
+      operation = async () => ({ ok: true, config: await getMonitorConfig() });
+      break;
+    case "save-monitor-config":
+      operation = async () => ({ ok: true, config: await saveMonitorConfig(message.config) });
+      break;
+    case "start-monitor":
+      operation = startMonitor;
+      break;
+    case "stop-monitor":
+      operation = stopMonitor;
+      break;
+    case "get-monitor-status":
+      operation = getMonitorStatus;
+      break;
+    case "get-monitor-target":
+      operation = () => getMonitorTarget(sender);
+      break;
+    case "partner-roster":
+      operation = () => handlePartnerRoster(message, sender);
+      break;
+    case "fetch-partners":
+      operation = () => fetchPartnersFromTab();
+      break;
+    default:
+      return false;
+  }
+
+  return queue(operation).catch((error) => ({
+    ok: false,
+    error: String(error && error.message || error)
+  }));
+});

@@ -36,15 +36,19 @@
   };
 
   function send(message) {
-    return new Promise((resolve) => {
-      chrome.runtime.sendMessage(message, (response) => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(response || { ok: false, error: "No response from service worker" });
+    try {
+      return new Promise((resolve) => {
+        chrome.runtime.sendMessage(message, (response) => {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, error: chrome.runtime.lastError.message });
+            return;
+          }
+          resolve(response || { ok: false, error: "No response from service worker" });
+        });
       });
-    });
+    } catch (error) {
+      return Promise.resolve({ ok: false, error: error && error.message || String(error) });
+    }
   }
 
   function normalizePollIntervalSeconds(value) {
@@ -366,9 +370,10 @@
       sendResponse({ ok: true });
       return false;
     }
-    fetchAvailablePartners()
-      .then((partners) => sendResponse({ ok: true, partners }))
-      .catch((error) => sendResponse({ ok: false, error: error && error.message || String(error) }));
+    const response = fetchAvailablePartners()
+      .then((partners) => ({ ok: true, partners }))
+      .catch((error) => ({ ok: false, error: error && error.message || String(error) }));
+    response.then(sendResponse);
     return true;
   });
 

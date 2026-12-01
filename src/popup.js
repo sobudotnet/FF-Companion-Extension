@@ -29,15 +29,19 @@ const PRESET_VALUES = {
 };
 
 function send(message) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      if (chrome.runtime.lastError) {
-        resolve({ ok: false, error: chrome.runtime.lastError.message });
-        return;
-      }
-      resolve(response || { ok: false, error: "No response from service worker" });
+  try {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(message, (response) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
+          return;
+        }
+        resolve(response || { ok: false, error: "No response from service worker" });
+      });
     });
-  });
+  } catch (error) {
+    return Promise.resolve({ ok: false, error: error && error.message || String(error) });
+  }
 }
 
 function setRandomizationExpanded(expanded) {

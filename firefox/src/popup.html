@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F&amp;F Companion</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, sans-serif;
+      background: #102427;
+      color: #e7f2eb;
+    }
+
+    select,
+    input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      border: 1px solid #55716b;
+      border-radius: 6px;
+      background: #0b1a1c;
+      color: #e7f2eb;
+      font: inherit;
+    }
+
+    body {
+      width: 330px;
+      margin: 0;
+      padding: 18px;
+      box-sizing: border-box;
+      background: #102427;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .subtitle,
+    .hint {
+      color: #b7c8bf;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      border: 1px solid #55716b;
+      border-radius: 6px;
+      background: #0b1a1c;
+      color: #e7f2eb;
+      font: inherit;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-weight: 400;
+      line-height: 1.35;
+    }
+
+    .toggle input {
+      margin-top: 2px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 8px 10px;
+      border: 1px solid #8cc79f;
+      border-radius: 6px;
+      background: #285154;
+      color: #e7f2eb;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    button:hover {
+      background: #35666a;
+    }
+
+    button.secondary {
+      margin-top: 8px;
+      border-color: #55716b;
+      background: #1d3b3d;
+      font-weight: 400;
+    }
+
+    #status {
+      min-height: 18px;
+      margin: 10px 0 0;
+      color: #96e5ae;
+      font-size: 12px;
+    }
+
+    #status.error {
+      color: #ffb0a7;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .button-row button {
+      flex: 1;
+    }
+
+    .collapsible-section {
+      margin: 16px 0 0;
+      border: 1px solid #55716b;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0f2224;
+    }
+
+    .section-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0;
+      padding: 10px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: #e7f2eb;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .section-toggle:hover {
+      background: #1d3b3d;
+    }
+
+    .section-toggle:focus-visible {
+      outline: 2px solid #8cc79f;
+      outline-offset: -2px;
+    }
+
+    .section-chevron {
+      color: #96e5ae;
+      font-size: 16px;
+      line-height: 1;
+      transform: translateY(-1px);
+      transition: transform 220ms ease;
+    }
+
+    .section-toggle[aria-expanded="true"] .section-chevron {
+      transform: rotate(180deg) translateY(1px);
+    }
+
+    .collapsible-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 260ms ease, opacity 180ms ease;
+    }
+
+    .collapsible-panel.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .collapsible-content {
+      min-height: 0;
+      overflow: hidden;
+      padding: 0 10px;
+      transition: padding 260ms ease;
+    }
+
+    .collapsible-panel.open .collapsible-content {
+      padding: 0 10px 10px;
+    }
+
+    .popup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(85, 113, 107, .55);
+      color: #7f9e94;
+      font-size: 11px;
+    }
+
+    #version {
+      color: #96e5ae;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .collapsible-panel,
+      .collapsible-content,
+      .section-chevron {
+        transition: none;
+      }
+    }
+
+    .preset-description {
+      margin: 8px 0 0;
+      color: #b7c8bf;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>F&amp;F Companion</h1>
+  <p class="subtitle">Keep a F&amp;F embedded stream open and switch partners automatically.</p>
+
+  <form id="settings-form">
+    <label for="logins">Partner login(s)</label>
+    <input id="logins" type="text" autocomplete="off" placeholder="sam_smaem, another_login">
+    <button id="fetch-partners" class="secondary" type="button">Fetch available partners</button>
+    <p class="hint">Used only when the configured-partners pool is selected.</p>
+
+    <label for="pool">Partner pool</label>
+    <select id="pool">
+      <option value="all">All available partners</option>
+      <option value="configured">Configured partners only</option>
+    </select>
+
+    <section class="collapsible-section" aria-labelledby="randomization-toggle">
+      <button id="randomization-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="randomization-panel">
+        <span>Randomization</span>
+        <span class="section-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="randomization-panel" class="collapsible-panel" aria-hidden="true">
+        <div class="collapsible-content">
+          <label for="randomization-preset">Selection preset</label>
+          <select id="randomization-preset">
+            <option value="balanced">Balanced (recommended)</option>
+            <option value="random">Random live partner</option>
+            <option value="variety">Maximum variety</option>
+            <option value="custom">Custom</option>
+          </select>
+          <p id="preset-description" class="preset-description"></p>
+
+          <label class="toggle">
+            <input id="random-selection" type="checkbox">
+            <span>Randomly select among eligible live partners</span>
+          </label>
+
+          <label class="toggle">
+            <input id="avoid-recent" type="checkbox">
+            <span>Avoid recently watched partners</span>
+          </label>
+
+          <label for="recent-limit">Recent partner history length</label>
+          <input id="recent-limit" type="number" min="0" max="20" step="1">
+        </div>
+      </div>
+    </section>
+
+    <label for="offline-grace">Offline checks before switching</label>
+    <input id="offline-grace" type="number" min="0" max="5" step="1">
+    <p class="hint">A value of 0 switches immediately when the current partner goes offline.</p>
+
+    <button type="submit">Save settings</button>
+    <div class="button-row">
+      <button id="start-monitor" type="button">Start monitor</button>
+      <button id="stop-monitor" class="secondary" type="button">Stop monitor</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+
+  <footer class="popup-footer">
+    <span>F&amp;F Companion</span>
+    <span id="version" aria-label="Extension version"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
