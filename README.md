@@ -1,10 +1,10 @@
 <div align="center">
 
-# F&F Companion
+# F&F Companion (Accessibility Assistant)
 
 **Embedded stream monitoring for Fangs & Ferns.**
 
-Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster.
+Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster and keeps **you** *in the loop*.
 
 [![Version](https://img.shields.io/badge/version-0.2.3-2f6f63?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-2f6f63?style=flat-square)](LICENSE)
@@ -55,6 +55,8 @@ The viewing destination remains **Fangs & Ferns**. When a partner is selected, t
 4. Select the project root folder—the folder containing `manifest.json` and `src`.
 5. Open or reload a logged-in `https://fangsandferns.com` page.
 
+Alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+
 The extension will appear in the browser toolbar or extensions menu and is ready to configure.
 
 ## Firefox
@@ -69,6 +71,8 @@ To load the Firefox build temporarily:
 4. Select [`firefox/manifest.json`](firefox/manifest.json).
 
 See [`firefox/README.md`](firefox/README.md) for Firefox-specific installation and signing notes. Chrome and Edge users should continue loading the repository root as described above.
+
+Alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
 
 ## Configure
 
@@ -119,11 +123,11 @@ F&F Companion uses the following browser permissions:
 - `storage` for monitor settings and local status
 - `tabs` to create, reuse, and recover the Fangs & Ferns monitor tab
 - `alarms` to periodically recover an enabled monitor
-- Host access to Fangs & Ferns and the embedded Twitch player for partner monitoring and player interaction
+
 
 ## License
 
-alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+
 
 F&F Companion is distributed under the [MIT License](LICENSE).
 
