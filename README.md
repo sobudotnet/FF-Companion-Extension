@@ -24,7 +24,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 
 ## Quick start
 
-1. Load the project root as an unpacked extension in Chrome or Edge.
+1. Load the project root as an unpacked extension in Chrome or the Firefox directory as an temp addon.
 2. Open a logged-in Fangs & Ferns page.
 3. Configure the partner pool and randomization behavior from the toolbar popup.
 4. Save the settings and click **Toggle monitor**.
