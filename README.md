@@ -123,7 +123,7 @@ F&F Companion uses the following browser permissions:
 - `storage` for monitor settings and local status
 - `tabs` to create, reuse, and recover the Fangs & Ferns monitor tab
 - `alarms` to periodically recover an enabled monitor
-- Host access to Fangs & Ferns and the embedded Twitch player for partner monitoring and player interaction
+
 
 ## License
 
