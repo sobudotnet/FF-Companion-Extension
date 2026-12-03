@@ -35,7 +35,7 @@ The monitor will keep one Fangs & Ferns partner page open and select an eligible
 
 F&F Companion is a browser extension for Fangs & Ferns that keeps one partner page active while automatically selecting an eligible live partner. It is designed for users who want continuous viewing without manually checking the partner list or switching streams.
 
-The viewing destination remains **Fangs & Ferns**. When a partner is selected, the extension opens that partner through the site's partner page and embedded player rather than navigating directly to Twitch.
+The viewing destination remains **Fangs & Ferns**. When a partner is selected, the extension opens that partner through the site's partner page and embedded player.
 
 ### Features
 
