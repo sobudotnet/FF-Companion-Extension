@@ -1,6 +1,6 @@
 <div align="center">
 
-# F&F Companion (Accessibility Assistant) (Fang Companion)
+# F&F Companion (Accessibility Assistant)
 
 **Embedded stream monitoring for Fangs & Ferns.**
 
