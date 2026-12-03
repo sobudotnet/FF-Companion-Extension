@@ -55,6 +55,8 @@ The viewing destination remains **Fangs & Ferns**. When a partner is selected, t
 4. Select the project root folder—the folder containing `manifest.json` and `src`.
 5. Open or reload a logged-in `https://fangsandferns.com` page.
 
+Alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+
 The extension will appear in the browser toolbar or extensions menu and is ready to configure.
 
 ## Firefox
@@ -69,7 +71,8 @@ To load the Firefox build temporarily:
 4. Select [`firefox/manifest.json`](firefox/manifest.json).
 
 See [`firefox/README.md`](firefox/README.md) for Firefox-specific installation and signing notes. Chrome and Edge users should continue loading the repository root as described above.
-alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+
+Alternatively, you can also view some more info on how to use the extension in the [F&F Companion Docs](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
 
 ## Configure
 
