@@ -11,9 +11,3 @@ This folder is the separate Firefox build of F&F Companion. It is intentionally 
 
 The extension always opens streams through the Fangs & Ferns partner page and embedded player.
 
-## Build boundary
-
-- Firefox users: load this `firefox` folder and its `manifest.json`.
-- Chrome and Edge users: load the repository root folder and its root `manifest.json`.
-
-Do not load the repository root in Firefox; the root files are the Chromium/Edge build filess.
