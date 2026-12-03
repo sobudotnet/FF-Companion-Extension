@@ -10,8 +10,7 @@ const randomizationToggle = document.getElementById("randomization-toggle");
 const randomizationPanel = document.getElementById("randomization-panel");
 const offlineGraceInput = document.getElementById("offline-grace");
 const fetchPartnersButton = document.getElementById("fetch-partners");
-const startMonitorButton = document.getElementById("start-monitor");
-const stopMonitorButton = document.getElementById("stop-monitor");
+const toggleMonitorButton = document.getElementById("toggle-monitor");
 const status = document.getElementById("status");
 const versionLabel = document.getElementById("version");
 
@@ -112,8 +111,15 @@ async function loadSettings() {
   updatePresetDescription();
   const stateResult = await send({ type: "get-monitor-status" });
   if (stateResult && stateResult.ok && stateResult.state) {
+    updateMonitorToggle(stateResult.config);
     showStatus(stateResult.state.lastStatus || "Ready");
   }
+}
+
+function updateMonitorToggle(config) {
+  const enabled = Boolean(config && config.enabled);
+  toggleMonitorButton.textContent = "Toggle monitor";
+  toggleMonitorButton.setAttribute("aria-pressed", String(enabled));
 }
 
 fetchPartnersButton.addEventListener("click", async () => {
@@ -147,8 +153,8 @@ for (const input of [randomSelectionInput, avoidRecentInput, recentLimitInput]) 
   input.addEventListener("input", () => {
     if (randomizationPresetInput.value !== "custom") {
       randomizationPresetInput.value = "custom";
+      updatePresetDescription();
     }
-    updatePresetDescription();
   });
 }
 
@@ -156,20 +162,18 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     const logins = parseLogins(loginsInput.value);
-    const recentLimit = Number.parseInt(recentLimitInput.value, 10);
-    const offlineGracePolls = Number.parseInt(offlineGraceInput.value, 10);
-    if (!Number.isInteger(recentLimit) || recentLimit < 0 || recentLimit > 20) {
-      throw new Error("Recent partner history must be between 0 and 20");
+    if (poolInput.value === "configured" && logins.length === 0) {
+      throw new Error("Enter at least one configured partner or use the all-partners pool");
     }
-    if (!Number.isInteger(offlineGracePolls) || offlineGracePolls < 0 || offlineGracePolls > 5) {
-      throw new Error("Offline checks must be between 0 and 5");
-    }
+    const recentLimit = Math.min(20, Math.max(0, Number.parseInt(recentLimitInput.value, 10) || 0));
+    const offlineGracePolls = Math.min(5, Math.max(0, Number.parseInt(offlineGraceInput.value, 10) || 0));
+    const preset = randomizationPresetInput.value;
     const result = await send({
       type: "save-monitor-config",
       config: {
         pool: poolInput.value,
         logins,
-        randomizationPreset: randomizationPresetInput.value,
+        randomizationPreset: preset,
         randomSelection: randomSelectionInput.checked,
         avoidRecent: avoidRecentInput.checked,
         recentLimit,
@@ -179,28 +183,32 @@ form.addEventListener("submit", async (event) => {
     if (!result || result.ok === false) {
       throw new Error(result && result.error || "Could not save settings");
     }
+    loginsInput.value = logins.join(", ");
+    recentLimitInput.value = recentLimit;
+    offlineGraceInput.value = offlineGracePolls;
+    randomizationPresetInput.value = preset;
+    updatePresetDescription();
     showStatus("Settings saved");
   } catch (error) {
     showStatus(error.message || String(error), true);
   }
 });
 
-startMonitorButton.addEventListener("click", async () => {
-  const result = await send({ type: "start-monitor" });
-  if (!result || result.ok === false) {
-    showStatus(result && result.error || "Could not start monitor", true);
-    return;
+toggleMonitorButton.addEventListener("click", async () => {
+  toggleMonitorButton.disabled = true;
+  showStatus("Updating monitor…");
+  try {
+    const result = await send({ type: "toggle-monitor" });
+    if (!result || result.ok === false) {
+      throw new Error(result && result.error || "Could not update monitor");
+    }
+    updateMonitorToggle(result.config);
+    showStatus(result.state && result.state.lastStatus || "Monitor updated");
+  } catch (error) {
+    showStatus(error.message || String(error), true);
+  } finally {
+    toggleMonitorButton.disabled = false;
   }
-  showStatus(result.state && result.state.lastStatus || "Monitor started");
-});
-
-stopMonitorButton.addEventListener("click", async () => {
-  const result = await send({ type: "stop-monitor" });
-  if (!result || result.ok === false) {
-    showStatus(result && result.error || "Could not stop monitor", true);
-    return;
-  }
-  showStatus(result.state && result.state.lastStatus || "Stopped");
 });
 
 loadSettings();

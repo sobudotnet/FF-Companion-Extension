@@ -6,7 +6,7 @@
 
 Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster.
 
-[![Version](https://img.shields.io/badge/version-0.2.2-2f6f63?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-0.2.3-2f6f63?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-2f6f63?style=flat-square)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-V3-2f6f63?style=flat-square)](#permissions)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
@@ -27,7 +27,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 1. Load the project root as an unpacked extension in Chrome or Edge.
 2. Open a logged-in Fangs & Ferns page.
 3. Configure the partner pool and randomization behavior from the toolbar popup.
-4. Save the settings and click **Start monitor**.
+4. Save the settings and click **Toggle monitor**.
 
 The monitor will keep one Fangs & Ferns partner page open and select an eligible live partner automatically.
 
@@ -84,7 +84,7 @@ See [`firefox/README.md`](firefox/README.md) for Firefox-specific installation a
    - **Maximum variety** avoids the last five when other live choices exist.
    - **Custom** enables the individual random-selection and recent-history controls.
 6. Set **Offline checks before switching** if you want to tolerate temporary offline results. A value of `0` switches immediately.
-7. Click **Save settings**, then **Start monitor**.
+7. Click **Save settings**, then **Toggle monitor**.
 
 ## How it works
 
@@ -99,7 +99,7 @@ The embedded player may receive a limited play-button attempt after a partner pa
 While viewing a Fangs & Ferns page, use the small bottom-right quick-menu tab to:
 
 - See the current monitor status
-- Start or stop monitoring
+- Toggle monitoring on or off
 - Change the partner pool
 - Change the randomization preset
 

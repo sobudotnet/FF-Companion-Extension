@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "F&F Companion",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Monitors Fangs & Ferns partners and opens their embedded live streams.",
   "browser_specific_settings": {
     "gecko": {

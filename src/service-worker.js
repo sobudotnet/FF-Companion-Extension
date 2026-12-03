@@ -481,6 +481,11 @@ async function stopMonitor() {
   return { ok: true, config: monitorConfigCache, state };
 }
 
+async function toggleMonitor() {
+  const config = await getMonitorConfig();
+  return config.enabled ? stopMonitor() : startMonitor();
+}
+
 async function recoverMonitor() {
   const config = await getMonitorConfig();
   if (!config.enabled) {
@@ -557,6 +562,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       break;
     case "stop-monitor":
       operation = stopMonitor;
+      break;
+    case "toggle-monitor":
+      operation = toggleMonitor;
       break;
     case "get-monitor-status":
       operation = getMonitorStatus;

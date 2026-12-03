@@ -205,7 +205,7 @@ async function findStoredMonitorTab() {
         return tab;
       }
     } catch (error) {
-      // The tab may have been closed while the background script was asleep.
+      // The tab may have been closed while the service worker was asleep.
     }
   }
 
@@ -377,143 +377,136 @@ async function handlePartnerRoster(message, sender) {
   const config = await getMonitorConfig();
   const state = await getMonitorState();
   if (!config.enabled || !state.running) {
-    return { ok: true, selected: null, opened: false, waiting: true };
+    return { ok: true, ignored: true };
+  }
+  if (Number.isInteger(state.monitorTabId) && sender && sender.tab && sender.tab.id !== state.monitorTabId) {
+    return { ok: true, ignored: true };
   }
 
-  const senderTabId = sender && sender.tab && sender.tab.id;
-  if (!Number.isInteger(state.monitorTabId) || senderTabId !== state.monitorTabId) {
-    return { ok: false, error: "The roster came from a tab that is not the active monitor" };
-  }
+  const partners = [...new Map(
+    (Array.isArray(message.partners) ? message.partners : [])
+      .map(normalizeRosterPartner)
+      .filter(Boolean)
+      .map((partner) => [partner.login, partner])
+  ).values()];
+  const allowedLogins = new Set(config.logins);
+  const current = partners.find((partner) => {
+    const allowed = config.pool === "all" || allowedLogins.has(partner.login);
+    return allowed && selectedPartnerMatches(partner, state);
+  });
+  const now = new Date().toISOString();
+  state.lastRosterAt = now;
+  state.lastError = "";
 
-  const partners = Array.isArray(message && message.partners)
-    ? message.partners.map(normalizeRosterPartner).filter(Boolean)
-    : [];
-  const selected = partners.find((partner) => selectedPartnerMatches(partner, state));
-  if (selected) {
-    state.selectedState = selected.state || "offline";
-    state.selectedDisplayName = selected.displayName;
-    state.selectedTitle = selected.title;
-    state.selectedGame = selected.game;
-  }
-
-  const selectedIsLive = selected && isLiveState(selected.state);
-  if (selectedIsLive) {
+  if (current && isLiveState(current.state)) {
     state.offlinePolls = 0;
-    state.lastStatus = `Watching ${selected.displayName}`;
-    state.lastError = "";
+    setSelectedPartner(state, current);
+    state.lastStatus = `Watching ${current.displayName}`;
     await persistMonitorState();
-    return {
-      ok: true,
-      selected: selected.displayName,
-      opened: false,
-      waiting: false,
-      state: { ...state }
-    };
+    await ensureMonitorTab(current.id);
+    return { ok: true, selected: current.login, live: true };
   }
 
-  state.offlinePolls += 1;
-  if (state.offlinePolls <= config.offlineGracePolls && state.selectedLogin) {
+  if (state.selectedLogin) {
+    state.offlinePolls += 1;
+  } else {
+    state.offlinePolls = 0;
+  }
+  if (state.selectedLogin && state.offlinePolls <= config.offlineGracePolls) {
+    state.selectedState = current ? current.state : "offline";
     state.lastStatus = `Waiting for ${state.selectedDisplayName || state.selectedLogin} to return`;
     await persistMonitorState();
-    return {
-      ok: true,
-      selected: state.selectedDisplayName || state.selectedLogin,
-      opened: false,
-      waiting: true,
-      state: { ...state }
-    };
+    return { ok: true, selected: state.selectedLogin, live: false, waiting: true };
   }
 
-  const nextPartner = chooseLivePartner(partners, config, state);
-  if (!nextPartner) {
+  const next = chooseLivePartner(partners, config, state);
+  if (!next) {
+    state.selectedState = "offline";
     state.lastStatus = "Waiting for a live partner";
-    state.lastError = "";
     await persistMonitorState();
-    return { ok: true, selected: null, opened: false, waiting: true, state: { ...state } };
+    if (!state.selectedLogin) {
+      await ensureMonitorTab();
+    }
+    return { ok: true, live: false, waiting: true };
   }
 
-  const changedPartner = nextPartner.login !== state.selectedLogin || nextPartner.id !== Number(state.selectedPartnerId);
-  setSelectedPartner(state, nextPartner);
+  rememberPartner(state, next.login);
   state.offlinePolls = 0;
-  state.lastStatus = `Opening ${nextPartner.displayName}`;
-  state.lastError = "";
-  rememberPartner(state, nextPartner.login);
+  setSelectedPartner(state, next);
+  state.lastStatus = `Opening ${next.displayName}`;
   await persistMonitorState();
-  await ensureMonitorTab(nextPartner.id);
-  return {
-    ok: true,
-    selected: nextPartner.displayName,
-    opened: changedPartner,
-    waiting: false,
-    state: { ...state }
-  };
+  await ensureMonitorTab(next.id);
+  return { ok: true, selected: next.login, live: true, opened: true };
 }
 
 async function startMonitor() {
   const config = await getMonitorConfig();
-  if (!config.enabled) {
-    throw new Error("Save enabled monitor settings before starting");
+  if (config.pool === "configured" && config.logins.length === 0) {
+    throw new Error("Add at least one configured partner or use the all-partners pool");
   }
-  const state = await getMonitorState();
-  const previousPollInterval = config.pollIntervalSeconds;
+
   monitorConfigCache = {
     ...config,
     enabled: true,
-    pollIntervalSeconds: chooseMonitorPollInterval(previousPollInterval)
-  };
-  monitorStateCache = {
-    ...state,
-    running: true,
-    offlinePolls: 0,
-    lastStatus: "Monitor started; waiting for partner data",
-    lastError: ""
+    pollIntervalSeconds: chooseMonitorPollInterval(config.pollIntervalSeconds)
   };
   await browser.storage.local.set({ [MONITOR_CONFIG_KEY]: monitorConfigCache });
+  const state = await getMonitorState();
+  state.running = true;
+  state.selectedLogin = null;
+  state.selectedPartnerId = null;
+  state.selectedState = "offline";
+  state.selectedAt = null;
+  state.offlinePolls = 0;
+  state.lastError = "";
+  state.lastStatus = "Starting monitor";
   await persistMonitorState();
   await browser.alarms.create(MONITOR_ALARM_NAME, { periodInMinutes: 0.5 });
   await ensureMonitorTab();
-  return { ok: true, config: monitorConfigCache, state: { ...monitorStateCache } };
+  return { ok: true, config: monitorConfigCache, state };
 }
 
 async function stopMonitor() {
   const config = await getMonitorConfig();
-  const state = await getMonitorState();
   monitorConfigCache = { ...config, enabled: false };
-  monitorStateCache = {
-    ...state,
-    running: false,
-    lastStatus: "Stopped",
-    lastError: ""
-  };
   await browser.storage.local.set({ [MONITOR_CONFIG_KEY]: monitorConfigCache });
-  await persistMonitorState();
   await browser.alarms.clear(MONITOR_ALARM_NAME);
-  return { ok: true, config: monitorConfigCache, state: { ...monitorStateCache } };
+  const state = await getMonitorState();
+  state.running = false;
+  state.selectedState = "offline";
+  state.offlinePolls = 0;
+  state.lastStatus = "Stopped";
+  state.lastError = "";
+  await persistMonitorState();
+  return { ok: true, config: monitorConfigCache, state };
 }
 
-async function getMonitorStatus() {
+async function toggleMonitor() {
   const config = await getMonitorConfig();
-  const state = await getMonitorState();
-  return { ok: true, config, state: { ...state } };
+  return config.enabled ? stopMonitor() : startMonitor();
 }
 
 async function recoverMonitor() {
   const config = await getMonitorConfig();
+  if (!config.enabled) {
+    return { ok: true, running: false };
+  }
   const state = await getMonitorState();
-  if (!config.enabled || !state.running) {
-    return;
-  }
-  try {
-    await ensureMonitorTab(state.selectedPartnerId);
-    state.lastError = "";
-    state.lastStatus = state.selectedDisplayName
-      ? `Watching ${state.selectedDisplayName}`
-      : "Monitor recovered; waiting for partner data";
-  } catch (error) {
-    state.lastError = error && error.message || String(error);
-    state.lastStatus = "Monitor recovery failed";
-  }
+  state.running = true;
+  state.lastError = "";
+  state.lastStatus = state.selectedLogin ? `Recovering ${state.selectedDisplayName || state.selectedLogin}` : "Recovering monitor";
   await persistMonitorState();
+  await browser.alarms.create(MONITOR_ALARM_NAME, { periodInMinutes: 0.5 });
+  await ensureMonitorTab(state.selectedPartnerId);
+  return { ok: true, running: true, state };
+}
+
+async function getMonitorStatus() {
+  return {
+    ok: true,
+    config: await getMonitorConfig(),
+    state: await getMonitorState()
+  };
 }
 
 function queue(work) {
@@ -569,6 +562,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
       break;
     case "stop-monitor":
       operation = stopMonitor;
+      break;
+    case "toggle-monitor":
+      operation = toggleMonitor;
       break;
     case "get-monitor-status":
       operation = getMonitorStatus;

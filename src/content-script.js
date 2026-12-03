@@ -145,7 +145,8 @@
   }
 
   async function fetchAvailablePartners() {
-    const response = await fetch("/api/partners", {
+    const apiUrl = new URL("/api/partners", window.location.href).href;
+    const response = await fetch(apiUrl, {
       cache: "no-store",
       credentials: "same-origin",
       headers: { Accept: "application/json" }
@@ -257,7 +258,8 @@
   function sendMonitorAction(type) {
     send({ type }).then((result) => {
       if (!result || result.ok === false) {
-        monitorError = result && result.error || `Could not ${type.replace("-monitor", "")} monitor`;
+        const action = type === "toggle-monitor" ? "toggle" : type.replace("-monitor", "");
+        monitorError = result && result.error || `Could not ${action} monitor`;
         updateControls();
         return;
       }
@@ -282,8 +284,8 @@
         ? "active"
         : "neutral";
     controls.monitor.title = monitorError || "";
-    controls.start.disabled = Boolean(monitorConfig.enabled);
-    controls.stop.disabled = !monitorConfig.enabled;
+    controls.toggle.textContent = "Toggle monitor";
+    controls.toggle.setAttribute("aria-pressed", String(Boolean(monitorConfig.enabled)));
     controls.pool.value = monitorConfig.pool;
     controls.preset.value = monitorConfig.randomizationPreset || "balanced";
     controls.menu.setAttribute("aria-expanded", String(controls.menuPanel.classList.contains("open")));
@@ -319,10 +321,9 @@
       .panel.open { display: grid; gap: 7px; }
       .panel button { border: 1px solid rgba(180, 214, 199, .4); border-radius: 6px; padding: 6px 8px; background: #1d3b3d; color: inherit; cursor: pointer; font: inherit; text-align: left; }
       .panel button:hover:not(:disabled) { background: #285154; }
-      .panel button:disabled { cursor: default; opacity: .45; }
-      .panel label { color: #b7c8bf; font-size: 11px; }
+       .panel button:disabled { cursor: default; opacity: .5; }
+       .panel label { display: grid; gap: 4px; color: #b7c8bf; }
       .panel select { width: 100%; box-sizing: border-box; padding: 5px; border: 1px solid rgba(180, 214, 199, .4); border-radius: 6px; background: #0b1a1c; color: #e7f2eb; font: inherit; }
-      .hint { color: #b7c8bf; font-size: 11px; line-height: 1.35; }
     `;
     const wrap = document.createElement("div");
     wrap.className = "wrap";
@@ -333,31 +334,37 @@
     monitor.textContent = monitorStatus;
     const panel = document.createElement("div");
     panel.className = "panel";
-    const menu = createButton("☰", () => panel.classList.toggle("open"));
+    const menu = createButton("☰", () => {
+      panel.classList.toggle("open");
+      updateControls();
+    });
     menu.className = "menu";
+    menu.setAttribute("aria-label", "Open F&F Companion quick menu");
     menu.title = "F&F Companion quick menu";
     tab.append(menu, monitor);
-    const start = createButton("Start monitor", () => sendMonitorAction("start-monitor"));
-    const stop = createButton("Stop monitor", () => sendMonitorAction("stop-monitor"));
+    const toggle = createButton("Toggle monitor", () => sendMonitorAction("toggle-monitor"));
+    toggle.setAttribute("aria-pressed", "false");
     const poolLabel = document.createElement("label");
     poolLabel.textContent = "Partner pool";
     const pool = document.createElement("select");
-    pool.innerHTML = "<option value=\"all\">All available</option><option value=\"configured\">Configured only</option>";
-    poolLabel.appendChild(pool);
+    pool.innerHTML = "<option value=\"all\">All available partners</option><option value=\"configured\">Configured partners only</option>";
+    pool.addEventListener("change", saveQuickSettings);
+    poolLabel.append(pool);
     const presetLabel = document.createElement("label");
-    presetLabel.textContent = "Randomization preset";
+    presetLabel.textContent = "Randomization";
     const preset = document.createElement("select");
-    preset.innerHTML = "<option value=\"balanced\">Balanced</option><option value=\"random\">Random</option><option value=\"variety\">Maximum variety</option>";
-    presetLabel.appendChild(preset);
+    preset.innerHTML = "<option value=\"balanced\">Balanced</option><option value=\"random\">Random live partner</option><option value=\"variety\">Maximum variety</option>";
+    preset.addEventListener("change", saveQuickSettings);
+    presetLabel.append(preset);
     const save = createButton("Save quick settings", saveQuickSettings);
     const hint = document.createElement("div");
     hint.className = "hint";
     hint.textContent = "Use the toolbar icon for configured partner logins and advanced settings.";
-    panel.append(start, stop, poolLabel, presetLabel, save, hint);
+    panel.append(toggle, poolLabel, presetLabel, save, hint);
     wrap.append(tab, panel);
     shadow.append(style, wrap);
     document.documentElement.appendChild(host);
-    controls = { host, menu, monitor, menuPanel: panel, start, stop, pool, preset };
+    controls = { host, menu, monitor, menuPanel: panel, toggle, pool, preset };
     updateControls();
   }
 

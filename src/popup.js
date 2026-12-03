@@ -10,8 +10,7 @@ const randomizationToggle = document.getElementById("randomization-toggle");
 const randomizationPanel = document.getElementById("randomization-panel");
 const offlineGraceInput = document.getElementById("offline-grace");
 const fetchPartnersButton = document.getElementById("fetch-partners");
-const startMonitorButton = document.getElementById("start-monitor");
-const stopMonitorButton = document.getElementById("stop-monitor");
+const toggleMonitorButton = document.getElementById("toggle-monitor");
 const status = document.getElementById("status");
 const versionLabel = document.getElementById("version");
 
@@ -118,8 +117,15 @@ async function loadSettings() {
   updatePresetDescription();
   const stateResult = await send({ type: "get-monitor-status" });
   if (stateResult && stateResult.ok && stateResult.state) {
+    updateMonitorToggle(stateResult.config);
     showStatus(stateResult.state.lastStatus || "Ready");
   }
+}
+
+function updateMonitorToggle(config) {
+  const enabled = Boolean(config && config.enabled);
+  toggleMonitorButton.textContent = "Toggle monitor";
+  toggleMonitorButton.setAttribute("aria-pressed", String(enabled));
 }
 
 fetchPartnersButton.addEventListener("click", async () => {
@@ -194,35 +200,20 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-startMonitorButton.addEventListener("click", async () => {
-  startMonitorButton.disabled = true;
-  showStatus("Starting monitor…");
+toggleMonitorButton.addEventListener("click", async () => {
+  toggleMonitorButton.disabled = true;
+  showStatus("Updating monitor…");
   try {
-    const result = await send({ type: "start-monitor" });
+    const result = await send({ type: "toggle-monitor" });
     if (!result || result.ok === false) {
-      throw new Error(result && result.error || "Could not start monitor");
+      throw new Error(result && result.error || "Could not update monitor");
     }
+    updateMonitorToggle(result.config);
     showStatus(result.state && result.state.lastStatus || "Monitor started");
   } catch (error) {
     showStatus(error.message || String(error), true);
   } finally {
-    startMonitorButton.disabled = false;
-  }
-});
-
-stopMonitorButton.addEventListener("click", async () => {
-  stopMonitorButton.disabled = true;
-  showStatus("Stopping monitor…");
-  try {
-    const result = await send({ type: "stop-monitor" });
-    if (!result || result.ok === false) {
-      throw new Error(result && result.error || "Could not stop monitor");
-    }
-    showStatus("Monitor stopped");
-  } catch (error) {
-    showStatus(error.message || String(error), true);
-  } finally {
-    stopMonitorButton.disabled = false;
+    toggleMonitorButton.disabled = false;
   }
 });
 
