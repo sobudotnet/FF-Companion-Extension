@@ -273,7 +273,7 @@
     document.getElementById(QUICK_MENU_HOST_ID)?.remove();
     const host = document.createElement("div");
     host.id = QUICK_MENU_HOST_ID;
-    host.style.cssText = "position:fixed;right:169px;bottom:5px;z-index:2147483647;";
+    host.style.cssText = "position:fixed;right:189px;bottom:5px;z-index:2147483647;";
     const shadow = host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
     style.textContent = `
