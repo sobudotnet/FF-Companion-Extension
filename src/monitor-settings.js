@@ -41,9 +41,12 @@
   }
 
   function populatePresetSelect(select) {
-    select.innerHTML = PRESET_OPTIONS
-      .map(({ value, label }) => `<option value="${value}">${label}</option>`)
-      .join("");
+    select.replaceChildren(...PRESET_OPTIONS.map(({ value, label }) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      return option;
+    }));
   }
 
   function errorResult(error) {
