@@ -13,39 +13,15 @@ const fetchPartnersButton = document.getElementById("fetch-partners");
 const toggleMonitorButton = document.getElementById("toggle-monitor");
 const status = document.getElementById("status");
 const versionLabel = document.getElementById("version");
+const monitorSettings = globalThis.FnfMonitorSettings;
+const send = monitorSettings.send;
 
-const PRESET_DESCRIPTIONS = {
-  balanced: "Randomly chooses a live partner and avoids the last three when other live choices exist.",
-  random: "Randomly chooses any eligible live partner without recent-history filtering.",
-  variety: "Randomly chooses a live partner and avoids the last five when other live choices exist.",
-  custom: "Use the controls below to define random selection and recent-history behavior."
-};
-
-const PRESET_VALUES = {
-  balanced: { randomSelection: true, avoidRecent: true, recentLimit: 3 },
-  random: { randomSelection: true, avoidRecent: false, recentLimit: 0 },
-  variety: { randomSelection: true, avoidRecent: true, recentLimit: 5 }
-};
-
-function send(message) {
-  try {
-    return new Promise((resolve) => {
-      chrome.runtime.sendMessage(message, (response) => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(response || { ok: false, error: "No response from service worker" });
-      });
-    });
-  } catch (error) {
-    return Promise.resolve({ ok: false, error: error && error.message || String(error) });
-  }
-}
+monitorSettings.populatePresetSelect(randomizationPresetInput);
 
 function setRandomizationExpanded(expanded) {
   randomizationToggle.setAttribute("aria-expanded", String(expanded));
   randomizationPanel.setAttribute("aria-hidden", String(!expanded));
+  randomizationPanel.hidden = !expanded;
   randomizationPanel.classList.toggle("open", expanded);
   randomizationPanel.inert = !expanded;
 }
@@ -59,11 +35,12 @@ setRandomizationExpanded(false);
 versionLabel.textContent = `Version ${chrome.runtime.getManifest().version}`;
 
 function updatePresetDescription() {
-  presetDescription.textContent = PRESET_DESCRIPTIONS[randomizationPresetInput.value] || PRESET_DESCRIPTIONS.custom;
+  presetDescription.textContent = monitorSettings.PRESET_DESCRIPTIONS[randomizationPresetInput.value]
+    || monitorSettings.PRESET_DESCRIPTIONS.custom;
 }
 
 function applyPreset(preset) {
-  const values = PRESET_VALUES[preset];
+  const values = monitorSettings.getPresetValues(preset);
   if (!values) {
     updatePresetDescription();
     return;
@@ -72,16 +49,6 @@ function applyPreset(preset) {
   avoidRecentInput.checked = values.avoidRecent;
   recentLimitInput.value = values.recentLimit;
   updatePresetDescription();
-}
-
-function inferPreset(config) {
-  if (["balanced", "random", "variety", "custom"].includes(config.randomizationPreset)) {
-    return config.randomizationPreset;
-  }
-  if (config.randomSelection !== false && config.avoidRecent !== false && config.recentLimit === 3) {
-    return "balanced";
-  }
-  return "custom";
 }
 
 function showStatus(message, isError = false) {
@@ -102,14 +69,14 @@ function parseLogins(value) {
 }
 
 async function loadSettings() {
-  const result = await send({ type: "get-monitor-config" });
+  const result = await monitorSettings.getConfig();
   if (!result || result.ok === false) {
     showStatus(result && result.error || "Could not load settings", true);
     return;
   }
   loginsInput.value = (result.config.logins || []).join(", ");
   poolInput.value = result.config.pool === "configured" ? "configured" : "all";
-  randomizationPresetInput.value = inferPreset(result.config);
+  randomizationPresetInput.value = monitorSettings.inferPreset(result.config);
   randomSelectionInput.checked = result.config.randomSelection !== false;
   avoidRecentInput.checked = result.config.avoidRecent !== false;
   recentLimitInput.value = Number.isInteger(result.config.recentLimit) ? result.config.recentLimit : 3;
@@ -174,17 +141,14 @@ form.addEventListener("submit", async (event) => {
     const recentLimit = Math.min(20, Math.max(0, Number.parseInt(recentLimitInput.value, 10) || 0));
     const offlineGracePolls = Math.min(5, Math.max(0, Number.parseInt(offlineGraceInput.value, 10) || 0));
     const preset = randomizationPresetInput.value;
-    const result = await send({
-      type: "save-monitor-config",
-      config: {
-        pool: poolInput.value,
-        logins,
-        randomizationPreset: preset,
-        randomSelection: randomSelectionInput.checked,
-        avoidRecent: avoidRecentInput.checked,
-        recentLimit,
-        offlineGracePolls
-      }
+    const result = await monitorSettings.saveConfig({
+      pool: poolInput.value,
+      logins,
+      randomizationPreset: preset,
+      randomSelection: randomSelectionInput.checked,
+      avoidRecent: avoidRecentInput.checked,
+      recentLimit,
+      offlineGracePolls
     });
     if (!result || result.ok === false) {
       throw new Error(result && result.error || "Could not save settings");

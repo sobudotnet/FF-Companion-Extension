@@ -127,17 +127,21 @@ async function saveMonitorConfig(value) {
   const current = await getMonitorConfig();
   const state = await getMonitorState();
   monitorConfigCache = normalizeMonitorConfig({ ...current, ...(value || {}) });
+  const selectedPartnerRemainsEligible = monitorConfigCache.pool === "all"
+    || monitorConfigCache.logins.includes(state.selectedLogin);
   monitorStateCache = {
     ...state,
     running: state.running && monitorConfigCache.enabled,
-    selectedLogin: null,
-    selectedPartnerId: null,
-    selectedState: "offline",
-    selectedAt: null,
-    offlinePolls: 0,
+    selectedLogin: selectedPartnerRemainsEligible ? state.selectedLogin : null,
+    selectedPartnerId: selectedPartnerRemainsEligible ? state.selectedPartnerId : null,
+    selectedState: selectedPartnerRemainsEligible ? state.selectedState : "offline",
+    selectedAt: selectedPartnerRemainsEligible ? state.selectedAt : null,
+    offlinePolls: selectedPartnerRemainsEligible ? state.offlinePolls : 0,
     lastError: "",
     lastStatus: state.running && monitorConfigCache.enabled
-      ? "Settings saved; waiting for partner data"
+      ? selectedPartnerRemainsEligible && state.selectedLogin
+        ? `Settings saved; continuing with ${state.selectedDisplayName || state.selectedLogin}`
+        : "Settings saved; waiting for partner data"
       : "Stopped"
   };
   await browser.storage.local.set({

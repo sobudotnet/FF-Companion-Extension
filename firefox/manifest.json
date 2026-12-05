@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "F&F Companion",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Monitors Fangs & Ferns partners and opens their embedded live streams.",
   "browser_specific_settings": {
     "gecko": {
@@ -46,7 +46,9 @@
         "https://www.fangsandferns.com/*"
       ],
       "js": [
-        "src/content-script.js"
+        "src/monitor-settings.js",
+        "src/content-script.js",
+        "src/quick-menu.js"
       ],
       "run_at": "document_start"
     }

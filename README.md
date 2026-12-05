@@ -6,7 +6,7 @@
 
 Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster and keeps **you** *in the loop*.
 
-[![Version](https://img.shields.io/badge/version-0.2.3-2f6f63?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-0.2.4-2f6f63?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-2f6f63?style=flat-square)](LICENSE)
 [![Manifest](https://img.shields.io/badge/manifest-V3-2f6f63?style=flat-square)](#permissions)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
@@ -106,9 +106,8 @@ While viewing a Fangs & Ferns page, use the small bottom-right quick-menu tab to
 - See the current monitor status
 - Toggle monitoring on or off
 - Change the partner pool
-- Change the randomization preset
 
-Use the toolbar popup for configured partner logins, recent-history length, offline grace, and other detailed settings.
+Use the toolbar popup for randomization presets, configured partner logins, recent-history length, offline grace, and other detailed settings. Save partner-pool changes with **Save quick settings**.
 
 ## Notes
 

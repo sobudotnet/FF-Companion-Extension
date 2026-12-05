@@ -169,26 +169,16 @@
     }
 
     .collapsible-panel {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition: grid-template-rows 260ms ease, opacity 180ms ease;
+      display: none;
     }
 
     .collapsible-panel.open {
-      grid-template-rows: 1fr;
-      opacity: 1;
+      display: block;
     }
 
     .collapsible-content {
-      min-height: 0;
-      overflow: hidden;
       padding: 0 10px;
-      transition: padding 260ms ease;
-    }
-
-    .collapsible-panel.open .collapsible-content {
-      padding: 0 10px 10px;
+      padding-bottom: 10px;
     }
 
     .popup-footer {
@@ -210,7 +200,6 @@
 
     @media (prefers-reduced-motion: reduce) {
       .collapsible-panel,
-      .collapsible-content,
       .section-chevron {
         transition: none;
       }
@@ -248,12 +237,7 @@
       <div id="randomization-panel" class="collapsible-panel" aria-hidden="true">
         <div class="collapsible-content">
           <label for="randomization-preset">Selection preset</label>
-          <select id="randomization-preset">
-            <option value="balanced">Balanced (recommended)</option>
-            <option value="random">Random live partner</option>
-            <option value="variety">Maximum variety</option>
-            <option value="custom">Custom</option>
-          </select>
+          <select id="randomization-preset"></select>
           <p id="preset-description" class="preset-description"></p>
 
           <label class="toggle">
@@ -286,6 +270,7 @@
     <span id="version" aria-label="Extension version"></span>
   </footer>
 
+  <script src="monitor-settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
