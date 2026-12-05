@@ -400,3 +400,4 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 /FFComp-Debug-Diag-Tools
+firefox/FF-Companion-v0.2.4-Firefox.zip
