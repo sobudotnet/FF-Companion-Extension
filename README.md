@@ -63,6 +63,13 @@ The extension will appear in the browser toolbar or extensions menu and is ready
 ## Firefox
 
 Firefox has a separate build in the [`firefox/`](firefox/) folder. Do not load the repository root in Firefox; the root `manifest.json` is the Chromium/Edge build.
+[!CAUTION]
+**DISCLAIMER:** 
+since Mozilla doesn't allow "unsigned" extensions, 
+closing firefox will also remove the extension from 
+loading upon next launch. I am in the process of 
+uploading it to the mozilla add-ons store, for ease of use,
+and user comfort.
 
 To load the Firefox build temporarily:
 
