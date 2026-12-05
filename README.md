@@ -1,7 +1,7 @@
 <div align="center">
 
 # F&F Companion (Accessibility Assistant)
-
+*Community Made*
 **Embedded stream monitoring for Fangs & Ferns.**
 
 Keep a Fangs & Ferns partner stream open and switch automatically when the current partner goes offline. F&F Companion monitors the partner roster and keeps **you** *in the loop*.
@@ -131,6 +131,7 @@ F&F Companion uses the following browser permissions:
 - `storage` for monitor settings and local status
 - `tabs` to create, reuse, and recover the Fangs & Ferns monitor tab
 - `alarms` to periodically recover an enabled monitor
+
 
 
 ## License
