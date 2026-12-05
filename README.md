@@ -18,7 +18,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 [![GET STARTED](https://img.shields.io/badge/GET_STARTED-2f6f63?style=for-the-badge&logo=googlechrome&logoColor=white)](#quick-start)
 [![OPEN FANGS %26 FERNS](https://img.shields.io/badge/OPEN_FANGS_%26_FERNS-435d5b?style=for-the-badge)](https://fangsandferns.com)
 [![VIDEO TUTORIAL](https://img.shields.io/badge/VIDEO_TUTORIAL-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/NfQUROBeBuY)
-[![DOCS](https://img.shields.io/badge/DOCS-8A2BE2))](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
+[![DOCS](https://img.shields.io/badge/DOCS-8A2BE2)](https://docs.google.com/document/d/18-HEAlA0p8y6CbMDd3_QuOhlBuJMp_KjkCDW9PnzTPc/edit?usp=sharing)
 </div>
 
 ---
