@@ -5,7 +5,7 @@
   "description": "Monitors Fangs & Ferns partners and opens their embedded live streams.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "f666fdfe-6935-456a-ac25-4adc6bcaee32",
+      "id": "{f666fdfe-6935-456a-ac25-4adc6bcaee32}",
       "data_collection_permissions": {
         "required": [
           "none"
