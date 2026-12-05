@@ -118,7 +118,7 @@ While viewing a Fangs & Ferns page, use the small bottom-right quick-menu tab to
 Use the toolbar popup for randomization presets, configured partner logins, recent-history length, offline grace, and other detailed settings. Save partner-pool changes with **Save quick settings**.
 
 ## Notes
-
+- [Dev Recommendation] Use a browser you don't use for anything else, this makes the extension less problematic when you need to use your browser. as it   will enforce the stream page any time the monitor is switched on. 
 - The extension requires an active, logged-in Fangs & Ferns session.
 - Load the project root folder, not the `src` folder itself.
 - Streams are opened through Fangs & Ferns' embedded partner page, not directly on Twitch.
