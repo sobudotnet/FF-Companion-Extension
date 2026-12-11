@@ -11,7 +11,7 @@ Keep a Fangs & Ferns partner stream open and switch automatically when the curre
 [![Manifest](https://img.shields.io/badge/manifest-V3-2f6f63?style=flat-square)](#permissions)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](#install)
 [![Edge](https://img.shields.io/badge/Edge-extension-0078D7?style=flat-square&logo=microsoftedge&logoColor=white)](#install)
-[![Firefox](https://img.shields.io/badge/Firefox-extension-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white)](#firefox)
+[![Firefox](https://img.shields.io/badge/Firefox-Add%20to%20Firefox-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/f-f-companion/)
 
 [Quick start](#quick-start) · [Install guide](#install) · [Firefox](#firefox) · [Configuration](#configure) · [How it works](#how-it-works) · [Permissions](#permissions)
 
@@ -64,11 +64,9 @@ The extension will appear in the browser toolbar or extensions menu and is ready
 Firefox has a separate build in the [`firefox/`](firefox/) folder. Do not load the repository root in Firefox; the root `manifest.json` is the Chromium/Edge build.
 
 ❗**DISCLAIMER**:❗
-since Mozilla doesn't allow "unsigned" extensions, 
-closing firefox will also remove the extension from 
-loading upon next launch. I am in the process of 
-uploading it to the mozilla add-ons store, for ease of use,
-and user comfort.
+Since Mozilla doesn't allow "unsigned" extensions, 
+closing firefox will also remove the temporary extension from 
+loading upon next launch. To install permanently use the [Firefox Add-on](https://addons.mozilla.org/en-US/firefox/addon/f-f-companion/) page to install the signed version.
 
 
 To load the Firefox build temporarily:
